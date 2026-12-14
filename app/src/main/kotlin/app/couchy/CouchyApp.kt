@@ -32,6 +32,7 @@ class CouchyApp : Application() {
     @OptIn(kotlinx.coroutines.FlowPreview::class)
     override fun onCreate() {
         super.onCreate()
+        CrashLog.install(this)
         QualityChoice.init(this)
         ExternalPlayer.init(this)
         AutoDownload.init(this)

@@ -28,6 +28,9 @@ internal object Report {
             appendLine("== Проверка связи")
             appendLine(checks)
             appendLine()
+            appendLine("== Вылеты и зависания")
+            appendLine(app.couchy.CrashLog.text(context))
+            appendLine()
             appendLine("== Ошибки плеера")
             LastPlayError.recent.forEach { appendLine(it) }
             appendLine()

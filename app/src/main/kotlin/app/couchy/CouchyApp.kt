@@ -11,7 +11,7 @@ import app.couchy.tv.TvRepository
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
 
-class CouchyApp : Application() {
+class CouchyApp : Application(), coil.ImageLoaderFactory {
     /** Work that lives as long as the app does. */
     val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
     val database by lazy { CouchyDatabase.create(this) }
@@ -33,6 +33,7 @@ class CouchyApp : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashLog.install(this)
+        Lite.init(this)
         QualityChoice.init(this)
         ExternalPlayer.init(this)
         AutoDownload.init(this)
@@ -55,4 +56,11 @@ class CouchyApp : Application() {
             }
         }
     }
+
+    /** Pictures: on weak devices they take half the memory (RGB 565) and the cache is smaller. */
+    override fun newImageLoader(): coil.ImageLoader = coil.ImageLoader.Builder(this)
+        .allowRgb565(Lite.on)
+        .crossfade(!Lite.on)
+        .memoryCache { coil.memory.MemoryCache.Builder(this).maxSizePercent(if (Lite.on) 0.15 else 0.25).build() }
+        .build()
 }

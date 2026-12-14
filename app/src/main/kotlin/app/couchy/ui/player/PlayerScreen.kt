@@ -1427,7 +1427,7 @@ private fun Cover(url: String, title: String) {
         coil.compose.AsyncImage(
             url, null,
             contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().then(if (android.os.Build.VERSION.SDK_INT >= 31) Modifier.blur(40.dp) else Modifier),
+            modifier = Modifier.fillMaxSize().then(if (android.os.Build.VERSION.SDK_INT >= 31 && !app.couchy.Lite.on) Modifier.blur(40.dp) else Modifier),
         )
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)))
         coil.compose.AsyncImage(

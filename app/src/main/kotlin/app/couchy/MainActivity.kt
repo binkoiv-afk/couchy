@@ -972,7 +972,7 @@ private fun MainScreen(
         onOpen = { showOpen = true },
     ) {
         // Tabs change with a short fade instead of a jump.
-        androidx.compose.animation.Crossfade(destination, animationSpec = androidx.compose.animation.core.tween(220), label = "tab") { shown ->
+        androidx.compose.animation.Crossfade(destination, animationSpec = androidx.compose.animation.core.tween(if (app.couchy.Lite.on) 0 else 220), label = "tab") { shown ->
         screens.SaveableStateProvider(shown.name) { when (shown) {
             Destination.HOME -> HomeContent(
                 home,

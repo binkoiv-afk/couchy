@@ -235,6 +235,7 @@ private fun Hero(items: List<Title>, actions: HomeActions, side: Dp, searchFocus
     LaunchedEffect(pager.settledPage, items) {
         clip = null
         val t = items.getOrNull(pager.settledPage) ?: return@LaunchedEffect
+        if (app.couchy.Lite.on) return@LaunchedEffect
         delay(2_000)
         val found = actions.trailer?.invoke(t)
         clipPage = pager.settledPage

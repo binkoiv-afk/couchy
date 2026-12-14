@@ -586,6 +586,17 @@ private fun PlaybackSettings() {
             Chip("Скачивать заранее", auto, onClick = { app.couchy.AutoDownload.on = true; auto = true })
             Chip("Не скачивать", !auto, onClick = { app.couchy.AutoDownload.on = false; auto = false })
         }
+        var lite by remember { mutableStateOf(app.couchy.Lite.mode) }
+        Group(
+            "Лёгкий режим",
+            "Для слабых устройств и проекторов: без подсветки вокруг видео, без трейлеров в баннерах, без размытия и анимаций, картинки легче. " +
+                "«Авто» включает его само" + (if (app.couchy.Lite.weak) ", на этом устройстве он включён." else ", это устройство достаточно быстрое.") +
+                " Полностью применяется после перезапуска Couchy.",
+        ) {
+            Chip("Авто", lite == app.couchy.Lite.AUTO, onClick = { app.couchy.Lite.set(context, app.couchy.Lite.AUTO); lite = app.couchy.Lite.AUTO })
+            Chip("Включён", lite == app.couchy.Lite.ON, onClick = { app.couchy.Lite.set(context, app.couchy.Lite.ON); lite = app.couchy.Lite.ON })
+            Chip("Выключен", lite == app.couchy.Lite.OFF, onClick = { app.couchy.Lite.set(context, app.couchy.Lite.OFF); lite = app.couchy.Lite.OFF })
+        }
     }
 }
 

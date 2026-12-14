@@ -35,7 +35,7 @@ private data class Edges(val top: Color, val bottom: Color, val left: Color, val
 
 object Ambient {
     private fun prefs(c: Context) = c.getSharedPreferences("player", Context.MODE_PRIVATE)
-    fun on(c: Context) = prefs(c).getBoolean("ambient", true)
+    fun on(c: Context) = prefs(c).getBoolean("ambient", !app.couchy.Lite.on)
     fun set(c: Context, on: Boolean) = prefs(c).edit().putBoolean("ambient", on).apply()
 }
 

@@ -97,7 +97,7 @@ fun MusicView(
     Box(Modifier.fillMaxSize().background(Color(0xFF0B0B0F))) {
         // The cover again, blurred, as the backdrop; older Android gets the plain dark one.
         if (artwork != null && Build.VERSION.SDK_INT >= 31) {
-            coil.compose.AsyncImage(artwork, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().blur(70.dp))
+            coil.compose.AsyncImage(artwork, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().then(if (app.couchy.Lite.on) Modifier else Modifier.blur(70.dp)))
         }
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.35f), Color.Black.copy(alpha = 0.85f)))))
         Column(

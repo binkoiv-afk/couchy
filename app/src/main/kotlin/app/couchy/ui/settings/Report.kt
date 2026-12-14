@@ -23,6 +23,7 @@ internal object Report {
         val filmix = context.getSharedPreferences("filmix", Context.MODE_PRIVATE).getString("token", null) != null
         buildString {
             appendLine("Couchy ${BuildConfig.VERSION_NAME} · ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE}")
+            appendLine(app.couchy.Lite.describe())
             appendLine("Обход: ${prefs.bypassMode} ${prefs.bypassKind} · HDrezka: ${prefs.rezkaHost.ifBlank { "по умолчанию" }} · Filmix вход: $filmix")
             appendLine()
             appendLine("== Проверка связи")

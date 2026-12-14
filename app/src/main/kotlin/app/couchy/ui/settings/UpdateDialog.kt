@@ -38,9 +38,9 @@ fun UpdateDialog(target: AppUpdate, state: UpdateState, onUpdate: () -> Unit, on
             }
         },
         confirmButton = {
-            TextButton(onClick = onUpdate, enabled = downloading == null) { Text(if (state is UpdateState.Failed) "Ещё раз" else "Обновить") }
+            app.couchy.ui.components.FocusTextButton(onClick = onUpdate, enabled = downloading == null) { Text(if (state is UpdateState.Failed) "Ещё раз" else "Обновить") }
         },
-        dismissButton = { if (downloading == null) TextButton(onClick = onLater) { Text("Позже") } },
+        dismissButton = { if (downloading == null) app.couchy.ui.components.FocusTextButton(onClick = onLater) { Text("Позже") } },
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     )
 }

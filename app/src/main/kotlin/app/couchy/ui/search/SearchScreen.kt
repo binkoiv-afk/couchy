@@ -229,10 +229,10 @@ private fun Header(state: SearchState, actions: SearchActions, focusKey: Int) {
             trailingIcon = {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 4.dp)) {
                     if (state.query.isNotEmpty()) {
-                        IconButton(onClick = { actions.onQuery(""); runCatching { focus.requestFocus() } }) { Icon(Icons.Rounded.Close, "Стереть") }
+                        app.couchy.ui.components.FocusIconButton(onClick = { actions.onQuery(""); runCatching { focus.requestFocus() } }) { Icon(Icons.Rounded.Close, "Стереть") }
                     } else {
-                        actions.onVoice?.let { IconButton(onClick = it) { Icon(Icons.Rounded.Mic, "Голосом", tint = MaterialTheme.colorScheme.primary) } }
-                        IconButton(onClick = actions.onOpenLink) { Icon(Icons.Rounded.AddLink, "Открыть ссылку") }
+                        actions.onVoice?.let { app.couchy.ui.components.FocusIconButton(onClick = it) { Icon(Icons.Rounded.Mic, "Голосом", tint = MaterialTheme.colorScheme.primary) } }
+                        app.couchy.ui.components.FocusIconButton(onClick = actions.onOpenLink) { Icon(Icons.Rounded.AddLink, "Открыть ссылку") }
                     }
                 }
             },

@@ -99,7 +99,7 @@ fun LanLinkQuestion(ask: LanAsk) {
         onDismissRequest = { LanSync.reply(ask, false) },
         title = { Text("Синхронизация по Wi‑Fi") },
         text = { Text("«${ask.name}» хочет синхронизироваться с этим устройством: история, места остановки, избранное и плейлисты ТВ станут общими.") },
-        confirmButton = { TextButton(onClick = { LanSync.reply(ask, true) }) { Text("Разрешить") } },
-        dismissButton = { TextButton(onClick = { LanSync.reply(ask, false) }) { Text("Нет") } },
+        confirmButton = { app.couchy.ui.components.FocusTextButton(onClick = { LanSync.reply(ask, true) }) { Text("Разрешить") } },
+        dismissButton = { app.couchy.ui.components.FocusTextButton(onClick = { LanSync.reply(ask, false) }) { Text("Нет") } },
     )
 }

@@ -105,12 +105,12 @@ fun MusicView(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onDown) { Icon(Icons.Rounded.KeyboardArrowDown, "Свернуть", tint = Color.White, modifier = Modifier.size(30.dp)) }
+                app.couchy.ui.components.FocusIconButton(onClick = onDown) { Icon(Icons.Rounded.KeyboardArrowDown, "Свернуть", tint = Color.White, modifier = Modifier.size(30.dp)) }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("Сейчас играет", style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.7f), maxLines = 1)
                     album?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
-                if (onQueue != null) IconButton(onClick = onQueue) { Icon(Icons.Rounded.QueueMusic, "Очередь", tint = Color.White) }
+                if (onQueue != null) app.couchy.ui.components.FocusIconButton(onClick = onQueue) { Icon(Icons.Rounded.QueueMusic, "Очередь", tint = Color.White) }
                 else Spacer(Modifier.size(48.dp))
             }
             Spacer(Modifier.weight(1f))

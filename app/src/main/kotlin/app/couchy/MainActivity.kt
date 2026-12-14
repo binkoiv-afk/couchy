@@ -1245,7 +1245,7 @@ private fun MainScreen(
 private fun NoticeDialog(text: String, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Понятно") } },
+        confirmButton = { app.couchy.ui.components.FocusTextButton(onClick = onDismiss) { Text("Понятно") } },
         text = { Text(text, style = MaterialTheme.typography.bodyLarge) },
     )
 }

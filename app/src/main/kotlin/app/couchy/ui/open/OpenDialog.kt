@@ -68,11 +68,11 @@ fun OpenDialog(onOpen: (String) -> Unit, onPickFile: () -> Unit, onDismiss: () -
             }
         },
         confirmButton = {
-            TextButton(onClick = { onOpen(link.trim()) }, enabled = valid) {
+            app.couchy.ui.components.FocusTextButton(onClick = { onOpen(link.trim()) }, enabled = valid) {
                 androidx.compose.material3.Icon(Icons.Rounded.PlayArrow, null)
                 Text("Смотреть")
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
+        dismissButton = { app.couchy.ui.components.FocusTextButton(onClick = onDismiss) { Text("Отмена") } },
     )
 }

@@ -93,7 +93,7 @@ fun FilesDialog(onOpen: (String) -> Unit, onDismiss: () -> Unit) {
         BackHandler { up() }
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { up() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Назад") }
+                app.couchy.ui.components.FocusIconButton(onClick = { up() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Назад") }
                 Column(Modifier.weight(1f)) {
                     Text(dir?.name?.takeIf { root == null || dir?.path != root.dir.path } ?: root?.name ?: "Флешка и память", style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     dir?.let { d ->
@@ -106,7 +106,7 @@ fun FilesDialog(onOpen: (String) -> Unit, onDismiss: () -> Unit) {
                         )
                     }
                 }
-                IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, "Закрыть") }
+                app.couchy.ui.components.FocusIconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, "Закрыть") }
             }
             val first = remember { FocusRequester() }
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

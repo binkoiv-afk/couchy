@@ -99,7 +99,7 @@ fun RadioDialog(onPlay: (List<Station>, Int) -> Unit, onDismiss: () -> Unit) {
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Радио", style = MaterialTheme.typography.headlineSmall, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f))
-                IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, "Закрыть") }
+                app.couchy.ui.components.FocusIconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, "Закрыть") }
             }
             OutlinedTextField(
                 query,

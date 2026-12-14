@@ -125,13 +125,13 @@ fun AddPlaylistDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = valid, onClick = {
+            app.couchy.ui.components.FocusTextButton(enabled = valid, onClick = {
                 if (xtream) onXtream(name.ifBlank { "Xtream" }, server, user, password)
                 else onM3u(name.ifBlank { Links.titleFor(url).ifBlank { "Плейлист" } }, url, epg.ifBlank { null })
                 onDismiss()
             }) { Text("Добавить") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
+        dismissButton = { app.couchy.ui.components.FocusTextButton(onClick = onDismiss) { Text("Отмена") } },
     )
 }
 
@@ -159,15 +159,15 @@ fun PlaylistsDialog(
                                 color = if (p.lastError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        onSend?.let { send -> IconButton(onClick = { send(p) }) { Icon(Icons.AutoMirrored.Rounded.Send, "Отправить на другое устройство") } }
-                        IconButton(onClick = { onDelete(p) }) { Icon(Icons.Rounded.Delete, "Удалить") }
+                        onSend?.let { send -> app.couchy.ui.components.FocusIconButton(onClick = { send(p) }) { Icon(Icons.AutoMirrored.Rounded.Send, "Отправить на другое устройство") } }
+                        app.couchy.ui.components.FocusIconButton(onClick = { onDelete(p) }) { Icon(Icons.Rounded.Delete, "Удалить") }
                     }
                 }
                 if (playlists.isEmpty()) Text("Плейлистов пока нет.")
             }
         },
-        confirmButton = { TextButton(onClick = { onDismiss(); onAdd() }) { Text("Добавить") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Закрыть") } },
+        confirmButton = { app.couchy.ui.components.FocusTextButton(onClick = { onDismiss(); onAdd() }) { Text("Добавить") } },
+        dismissButton = { app.couchy.ui.components.FocusTextButton(onClick = onDismiss) { Text("Закрыть") } },
     )
 }
 
@@ -183,8 +183,8 @@ fun ChannelDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = { onDismiss(); actions.onPlay(item) }) { Text("Смотреть") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Закрыть") } },
+        confirmButton = { app.couchy.ui.components.FocusTextButton(onClick = { onDismiss(); actions.onPlay(item) }) { Text("Смотреть") } },
+        dismissButton = { app.couchy.ui.components.FocusTextButton(onClick = onDismiss) { Text("Закрыть") } },
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 ChannelLogo(item.channel.name, item.channel.logo, 40.dp)

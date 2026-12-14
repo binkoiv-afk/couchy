@@ -481,7 +481,7 @@ private fun MusicList(state: YouTubeUi, actions: YouTubeActions, modifier: Modif
         }
         itemsIndexed(music.songs, key = { _, v -> "song-" + v.id }) { i, v -> SongRow(v) { actions.onSong(music.songs, i) } }
         if (front && music.signedIn && !state.list.loading) item("sign-out") {
-            androidx.compose.material3.TextButton(onClick = actions.onMusicSignOut, modifier = Modifier.padding(top = 12.dp)) {
+            app.couchy.ui.components.FocusTextButton(onClick = actions.onMusicSignOut, modifier = Modifier.padding(top = 12.dp)) {
                 Text("Выйти из YouTube Music", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

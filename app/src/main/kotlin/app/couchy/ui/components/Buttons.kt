@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
@@ -81,5 +82,41 @@ fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifie
     ) {
         if (icon != null) Icon(icon, null, tint = fg, modifier = Modifier.size(16.dp))
         Text(text, style = MaterialTheme.typography.labelMedium, color = fg, maxLines = 1, softWrap = false)
+    }
+}
+
+/**
+ * An icon button the remote lights up like every other Couchy control (Material's own shows
+ * focus as a faint tint that is invisible on a projector).
+ */
+@Composable
+fun FocusIconButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable () -> Unit) {
+    androidx.compose.foundation.layout.Box(
+        modifier
+            .size(48.dp)
+            .then(if (enabled) Modifier.couchyClickable(androidx.compose.foundation.shape.CircleShape, focusScale = 1.12f, onClick = onClick) else Modifier.alpha(0.4f)),
+        contentAlignment = Alignment.Center,
+    ) { content() }
+}
+
+/** A text button in a dialog, lit by the remote like the rest of Couchy. */
+@Composable
+fun FocusTextButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+) {
+    Row(
+        modifier
+            .height(44.dp)
+            .then(if (enabled) Modifier.couchyClickable(ButtonShape, onClick = onClick) else Modifier.alpha(0.4f))
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.primary,
+            androidx.compose.material3.LocalTextStyle provides MaterialTheme.typography.labelLarge,
+        ) { content() }
     }
 }

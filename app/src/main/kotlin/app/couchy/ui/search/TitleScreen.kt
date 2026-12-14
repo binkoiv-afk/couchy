@@ -898,7 +898,7 @@ private fun FolderDialog(state: TitleUi, actions: TitleActions, onDismiss: () ->
                 placeholder = { Text("Название папки", maxLines = 1) },
                 singleLine = true,
                 trailingIcon = {
-                    if (name.isNotBlank()) androidx.compose.material3.IconButton(onClick = create) {
+                    if (name.isNotBlank()) app.couchy.ui.components.FocusIconButton(onClick = create) {
                         Icon(Icons.Rounded.CheckCircle, "Создать")
                     }
                 },

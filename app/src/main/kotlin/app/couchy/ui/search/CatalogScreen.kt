@@ -216,7 +216,7 @@ private fun Choose(title: String, options: List<Pair<String?, String>>, current:
                 options.forEach { (value, label) -> Chip(label, value == current, onClick = { onDismiss(); onPick(value) }) }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Закрыть") } },
+        confirmButton = { app.couchy.ui.components.FocusTextButton(onClick = onDismiss) { Text("Закрыть") } },
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     )
 }

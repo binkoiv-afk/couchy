@@ -1465,15 +1465,15 @@ private fun MiniPlayer(
                 Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 if (artist.isNotBlank()) Text(artist, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
-            androidx.compose.material3.IconButton(onClick = onToggle) {
+            app.couchy.ui.components.FocusIconButton(onClick = onToggle) {
                 androidx.compose.material3.Icon(if (ui.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (ui.playing) "Пауза" else "Играть", tint = MaterialTheme.colorScheme.onSurface)
             }
             onNext?.let { next ->
-                androidx.compose.material3.IconButton(onClick = next) {
+                app.couchy.ui.components.FocusIconButton(onClick = next) {
                     androidx.compose.material3.Icon(Icons.Rounded.SkipNext, "Следующая", tint = MaterialTheme.colorScheme.onSurface)
                 }
             }
-            androidx.compose.material3.IconButton(onClick = onClose) {
+            app.couchy.ui.components.FocusIconButton(onClick = onClose) {
                 androidx.compose.material3.Icon(Icons.Rounded.Close, "Закрыть", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -1525,14 +1525,14 @@ private fun MiniPlayer(
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).pointerInput(Unit) { detectTapGestures(onTap = { onExpand() }) },
             )
-            androidx.compose.material3.IconButton(onClick = onToggle) {
+            app.couchy.ui.components.FocusIconButton(onClick = onToggle) {
                 androidx.compose.material3.Icon(
                     if (ui.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                     if (ui.playing) "Пауза" else "Играть",
                     tint = MaterialTheme.colorScheme.onSurface,
                 )
             }
-            androidx.compose.material3.IconButton(onClick = onClose) {
+            app.couchy.ui.components.FocusIconButton(onClick = onClose) {
                 androidx.compose.material3.Icon(Icons.Rounded.Close, "Закрыть", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

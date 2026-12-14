@@ -58,7 +58,13 @@ fun ChannelDrawer(
     currentId: Long?,
     onPick: (Long, String) -> Unit,
     onClose: () -> Unit,
+    /** Menu or a long OK on a channel stars it. */
+    onStar: ((Long) -> Unit)? = null,
 ) {
+    // Stars changed here show at once, before the list is read again.
+    var flipped by remember { mutableStateOf(setOf<Long>()) }
+    var toast by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(toast) { if (toast != null) { kotlinx.coroutines.delay(1_800); toast = null } }
     var shown by remember { mutableStateOf(group ?: groups.firstOrNull().orEmpty()) }
     val list = remember(shown) { channels(shown) }
     val channelFocus = remember { FocusRequester() }
@@ -104,14 +110,27 @@ fun ChannelDrawer(
             ) {
                 if (list.isEmpty()) item { Text("В этом разделе нет каналов", color = Color.White.copy(alpha = 0.6f), modifier = Modifier.padding(12.dp)) }
                 itemsIndexed(list, key = { _, c -> "c:${c.id}" }) { i, c ->
+                    val fav = c.favorite != (c.id in flipped)
                     DrawerRow(
-                        "${c.number}  ${c.name}", c.now, c.id == currentId,
+                        (if (fav) "★ " else "") + "${c.number}  ${c.name}", c.now, c.id == currentId,
                         modifier = if (i == start) Modifier.focusRequester(channelFocus) else Modifier,
                         onLeft = { runCatching { groupFocus.requestFocus() } },
+                        onStar = onStar?.let { star -> {
+                            star(c.id)
+                            flipped = if (c.id in flipped) flipped - c.id else flipped + c.id
+                            toast = if (fav) "«${c.name}» убран из избранного" else "★ «${c.name}» в избранном"
+                        } },
                         onClick = { if (c.id != currentId) onPick(c.id, shown); onClose() },
                     )
                 }
             }
+        }
+        toast?.let {
+            Text(
+                it, color = Color.White, style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.align(Alignment.BottomStart).padding(28.dp)
+                    .background(Color.Black.copy(alpha = 0.8f), RoundedCornerShape(14.dp)).padding(horizontal = 18.dp, vertical = 10.dp),
+            )
         }
     }
 }
@@ -125,8 +144,12 @@ private fun DrawerRow(
     onFocus: () -> Unit = {},
     onLeft: (() -> Unit)? = null,
     onRight: (() -> Unit)? = null,
+    onStar: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
+    // A long OK stars: OK acts on release, so a held one is told apart from a press.
+    var downAt by remember { mutableStateOf(0L) }
+    var longDone by remember { mutableStateOf(false) }
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val shape = RoundedCornerShape(12.dp)
@@ -136,6 +159,18 @@ private fun DrawerRow(
             .fillMaxWidth()
             .onFocusChanged { if (it.isFocused) onFocus() }
             .onKeyEvent { e ->
+                val ok = e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter
+                if (onStar != null && ok) {
+                    when (e.type) {
+                        KeyEventType.KeyDown -> {
+                            if (downAt == 0L) { downAt = System.currentTimeMillis(); longDone = false }
+                            else if (!longDone && System.currentTimeMillis() - downAt > 600) { longDone = true; onStar() }
+                        }
+                        KeyEventType.KeyUp -> { if (downAt != 0L && !longDone) onClick(); downAt = 0L }
+                    }
+                    return@onKeyEvent true
+                }
+                if (onStar != null && e.key == Key.Menu) { if (e.type == KeyEventType.KeyUp) onStar(); return@onKeyEvent true }
                 if (e.type != KeyEventType.KeyDown) return@onKeyEvent false
                 when (e.key) {
                     Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> { onClick(); true }

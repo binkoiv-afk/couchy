@@ -116,7 +116,7 @@ private enum class Resize(val label: String, val mode: Int) {
 private enum class Sheet { TRACKS, QUALITY, SPEED, SLEEP, INTRO, FIND_SUBS, MORE, QUEUE, EPISODES, CHANNELS, SYNC, SUBSTYLE }
 
 /** One channel in the player's «Каналы» list. */
-data class LiveChoice(val id: Long, val number: Int, val name: String, val now: String?)
+data class LiveChoice(val id: Long, val number: Int, val name: String, val now: String?, val favorite: Boolean = false)
 
 /** One episode in the player's «Серии» list. */
 data class EpisodeItem(val season: Int, val episode: Int, val name: String, val current: Boolean, val play: () -> Unit)
@@ -145,6 +145,8 @@ fun PlayerScreen(
     liveChannels: (String) -> List<LiveChoice> = { emptyList() },
     /** A channel picked in the list, with the group it was picked from. */
     onLivePick: ((Long, String) -> Unit)? = null,
+    /** Stars a channel from the list inside the player. */
+    onLiveStar: ((Long) -> Unit)? = null,
     /** Torrent peers and speed for the buffering spinner. */
     status: String? = null,
     /** Called when the video plays to the end; by default the player closes. */
@@ -1136,6 +1138,7 @@ fun PlayerScreen(
                 channels = liveChannels,
                 currentId = playback.live?.channelId,
                 onPick = { id, g -> onLivePick?.invoke(id, g) },
+                onStar = onLiveStar,
                 onClose = { sheet = null; runCatching { rootFocus.requestFocus() } },
             )
         }

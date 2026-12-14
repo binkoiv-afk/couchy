@@ -1,0 +1,10 @@
+# Ahead-of-time compilation for Couchy's own code and the UI libraries it starts with.
+# Weak devices (projectors, old TV boxes) otherwise interpret and JIT this on every launch.
+HSPLapp/couchy/**->**(**)**
+Lapp/couchy/**;
+HSPLandroidx/compose/**->**(**)**
+Landroidx/compose/**;
+HSPLkotlinx/coroutines/**->**(**)**
+Lkotlinx/coroutines/**;
+HSPLcoil/**->**(**)**
+Lcoil/**;

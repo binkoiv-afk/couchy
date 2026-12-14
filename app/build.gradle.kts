@@ -98,6 +98,8 @@ dependencies {
     implementation(libs.gms.code.scanner)
     implementation(libs.androidx.tvprovider)
     implementation(libs.androidx.activity.compose)
+    // Installs the startup profile below so the code is compiled ahead of time, not on first use.
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(platform(libs.androidx.compose.bom))

@@ -695,7 +695,8 @@ private fun MainScreen(
             },
             liveGroups = if (live?.archiveOf == null && live != null) tv.groups else emptyList(),
             liveGroup = tv.group,
-            liveChannels = { g -> tvVm.inGroup(g).map { c -> app.couchy.ui.player.LiveChoice(c.channel.id, c.number, c.channel.name, c.now?.title) } },
+            liveChannels = { g -> tvVm.inGroup(g).map { c -> app.couchy.ui.player.LiveChoice(c.channel.id, c.number, c.channel.name, c.now?.title, c.channel.favorite) } },
+            onLiveStar = { id -> tvVm.toggleFavorite(id); Unit },
             onLivePick = live?.takeIf { it.archiveOf == null }?.let {
                 { id: Long, g: String ->
                     val list = tvVm.inGroup(g).map { it.channel }

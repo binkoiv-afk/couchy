@@ -1,5 +1,6 @@
 package app.couchy.ui.youtube
 
+import app.couchy.ui.components.rowMemory
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -224,7 +225,7 @@ private fun Header(state: YouTubeUi, actions: YouTubeActions) {
             keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); actions.onSearch(state.query) }),
             modifier = Modifier.fillMaxWidth(),
         )
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyRow(modifier = Modifier.rowMemory(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             // YouTube Music comes first: it is easy to miss further along the row.
             item {
                 Chip("Музыка", state.shelf is YtShelf.Music, onClick = { actions.onShelf(YtShelf.Music()) }, icon = Icons.Rounded.MusicNote)
@@ -272,7 +273,7 @@ private fun Header(state: YouTubeUi, actions: YouTubeActions) {
 
 @Composable
 private fun ChannelRow(channels: List<YtChannel>, actions: YouTubeActions) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    LazyRow(modifier = Modifier.rowMemory(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         items(channels, key = { it.url }) { c ->
             Column(
                 Modifier.width(76.dp).couchyClickable(RoundedCornerShape(12.dp)) { actions.onChannel(c.url, c.name) }.padding(4.dp),
@@ -516,7 +517,7 @@ private fun MusicList(state: YouTubeUi, actions: YouTubeActions, modifier: Modif
 private fun AlbumRow(title: String, albums: List<app.couchy.youtube.YtAlbum>, actions: YouTubeActions, onMenu: (app.couchy.youtube.YtAlbum) -> Unit) {
     Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(title, style = MaterialTheme.typography.titleLarge)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        LazyRow(modifier = Modifier.rowMemory(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             items(albums, key = { it.url }) { a ->
                 val shape = RoundedCornerShape(14.dp)
                 Column(

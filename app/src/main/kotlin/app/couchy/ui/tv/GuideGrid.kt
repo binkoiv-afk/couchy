@@ -1,5 +1,6 @@
 package app.couchy.ui.tv
 
+import app.couchy.ui.components.rowMemory
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -106,7 +107,7 @@ fun GuideGrid(
                 Text("Телегид", style = MaterialTheme.typography.headlineSmall, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f))
                 app.couchy.ui.components.FocusIconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, "Закрыть") }
             }
-            LazyRow(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyRow(modifier = Modifier.rowMemory(), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(groups) { g -> Chip(g, g == group, onClick = { onGroup(g) }) }
             }
             // The hours along the top, moving with the grid.

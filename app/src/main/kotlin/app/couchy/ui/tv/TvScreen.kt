@@ -1,5 +1,6 @@
 package app.couchy.ui.tv
 
+import app.couchy.ui.components.rowMemory
 import androidx.compose.foundation.shape.CircleShape
 
 import androidx.compose.material.icons.rounded.StarBorder
@@ -103,7 +104,7 @@ fun TvContent(
     } else {
         Column(modifier.fillMaxSize()) {
             Header(state, actions, Modifier.padding(horizontal = 18.dp, vertical = 8.dp))
-            LazyRow(
+            LazyRow(modifier = Modifier.rowMemory(), 
                 contentPadding = PaddingValues(horizontal = 18.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {

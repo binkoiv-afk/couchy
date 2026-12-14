@@ -1,5 +1,6 @@
 package app.couchy.ui.search
 
+import app.couchy.ui.components.rowMemory
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -142,13 +143,13 @@ fun ListingContent(state: ListingUi, actions: ListingActions, modifier: Modifier
 private fun Filters(f: CatalogFilter, onFilter: (CatalogFilter) -> Unit) {
     var picking by remember { mutableStateOf<String?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyRow(modifier = Modifier.rowMemory(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(CatalogType.entries.size) { i ->
                 val t = CatalogType.entries[i]
                 Chip(t.label, t == f.type, onClick = { onFilter(f.copy(type = t)) })
             }
         }
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyRow(modifier = Modifier.rowMemory(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(CatalogSort.entries.size) { i ->
                 val s = CatalogSort.entries[i]
                 // Year lists exist only among the best ones, so a year picks that order.
@@ -156,7 +157,7 @@ private fun Filters(f: CatalogFilter, onFilter: (CatalogFilter) -> Unit) {
                 Chip(s.label, on, onClick = { onFilter(f.copy(sort = s, year = if (s == CatalogSort.BEST || f.country != null) f.year else null)) })
             }
         }
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyRow(modifier = Modifier.rowMemory(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             item { Picker("Жанр", RezkaCatalog.genreName(f.genre) ?: f.genreLabel?.takeIf { f.genre != null }) { picking = "genre" } }
             item { Picker("Год", f.year?.toString()) { picking = "year" } }
             item { Picker("Страна", f.country) { picking = "country" } }

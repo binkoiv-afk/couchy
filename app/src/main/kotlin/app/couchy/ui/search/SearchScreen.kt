@@ -1,5 +1,6 @@
 package app.couchy.ui.search
 
+import app.couchy.ui.components.rowMemory
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -248,7 +249,7 @@ private fun Header(state: SearchState, actions: SearchActions, focusKey: Int) {
             keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); actions.onSubmit(state.query) }),
             modifier = Modifier.fillMaxWidth().focusRequester(focus),
         )
-        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        androidx.compose.foundation.lazy.LazyRow(modifier = Modifier.rowMemory(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(SearchMode.entries.size) { i -> val m = SearchMode.entries[i]; Chip(m.label, m == state.mode, onClick = { actions.onMode(m) }) }
         }
     }
@@ -266,7 +267,7 @@ private fun Shelf(name: String, titles: List<Title>, actions: SearchActions) {
     val tv = LocalFormFactor.current.isTv
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Section(name)
-        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        androidx.compose.foundation.lazy.LazyRow(modifier = Modifier.rowMemory(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             items(titles.take(20).size) { i ->
                 val t = titles[i]
                 PosterCard(t, onClick = { actions.onTitle(t) }, modifier = Modifier.width(if (tv) 130.dp else 96.dp))

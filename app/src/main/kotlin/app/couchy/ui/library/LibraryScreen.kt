@@ -1,5 +1,6 @@
 package app.couchy.ui.library
 
+import app.couchy.ui.components.rowMemory
 import androidx.compose.runtime.setValue
 
 import androidx.compose.runtime.getValue
@@ -97,7 +98,7 @@ fun LibraryContent(
         }
         // Null: everything opened; otherwise one of the film lists.
         var list by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
-        LazyRow(
+        LazyRow(modifier = Modifier.rowMemory(), 
             contentPadding = PaddingValues(horizontal = side, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {

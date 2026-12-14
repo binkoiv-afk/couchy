@@ -1,5 +1,6 @@
 package app.couchy.ui.radio
 
+import app.couchy.ui.components.rowMemory
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -122,7 +123,7 @@ fun RadioDialog(onPlay: (List<Station>, Int) -> Unit, onDismiss: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
             )
             val chips = listOf(RadioList.Favourites, RadioList.Russia, RadioList.World) + RadioGenre.entries.map { RadioList.Genre(it) }
-            LazyRow(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyRow(modifier = Modifier.rowMemory(), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(chips) { c -> Chip(c.label, c == list, onClick = { list = c }) }
                 (list as? RadioList.Search)?.let { s -> item { Chip(s.label, true, onClick = {}, icon = Icons.Rounded.Search) } }
             }

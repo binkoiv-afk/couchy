@@ -1,5 +1,6 @@
 package app.couchy.ui.home
 
+import app.couchy.ui.components.rowMemory
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -153,7 +154,7 @@ fun HomeContent(
                         FormFactor.TABLET -> 270.dp
                         FormFactor.PHONE -> 230.dp
                     }
-                    LazyRow(
+                    LazyRow(modifier = Modifier.rowMemory(), 
                         contentPadding = PaddingValues(horizontal = side, vertical = 6.dp),
                         horizontalArrangement = Arrangement.spacedBy(if (form.isTv) 18.dp else 12.dp),
                     ) {
@@ -392,7 +393,7 @@ private fun Shelf(title: String, side: Dp, onAll: (() -> Unit)? = null, content:
 /** Genres in a row under the banner: one tap to a whole catalogue of them. */
 @Composable
 private fun Genres(side: Dp, actions: HomeActions) {
-    LazyRow(
+    LazyRow(modifier = Modifier.rowMemory(), 
         contentPadding = PaddingValues(start = side, end = side, top = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -464,7 +465,7 @@ private fun PosterRow(items: List<Title>, side: Dp, onTitle: (Title) -> Unit) {
         FormFactor.TABLET -> 150.dp
         FormFactor.PHONE -> 118.dp
     }
-    LazyRow(
+    LazyRow(modifier = Modifier.rowMemory(), 
         contentPadding = PaddingValues(horizontal = side, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(if (form.isTv) 18.dp else 10.dp),
     ) {

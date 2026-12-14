@@ -1,5 +1,6 @@
 package app.couchy.ui.search
 
+import app.couchy.ui.components.rowMemory
 import app.couchy.ui.components.SheetHeader
 import app.couchy.ui.components.SheetRow
 import app.couchy.ui.components.CouchySheet
@@ -261,7 +262,7 @@ private fun Sections(state: TitleUi, actions: TitleActions, modifier: Modifier, 
         if (people.isNotEmpty()) item("cast") {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionTitle("Актёры и съёмочная группа")
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
+                LazyRow(modifier = Modifier.rowMemory(), horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
                     items(people, key = { it.first.url }) { (p, role) -> PersonTile(p, role, details.photos[p.url]) { actions.onPerson(p) } }
                 }
             }
@@ -593,7 +594,7 @@ private fun Shelf(title: String, items: List<Title>, onTitle: (Title) -> Unit) {
     val width = if (LocalFormFactor.current.wide) 140.dp else 112.dp
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionTitle(title)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
+        LazyRow(modifier = Modifier.rowMemory(), horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
             items(items, key = { it.key }) { t -> PosterCard(t, onClick = { onTitle(t) }, modifier = Modifier.width(width)) }
         }
     }
@@ -711,7 +712,7 @@ private fun Ready(state: TitleUi, r: RezkaUi, actions: TitleActions, onVoice: ()
 
     val seasons = r.episodes.map { it.season }.distinct()
     if (seasons.size > 1) {
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 2.dp)) {
+        LazyRow(modifier = Modifier.rowMemory(), horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 2.dp)) {
             items(seasons) { s -> Chip("Сезон $s", s == r.season, onClick = { actions.onSeason(s) }) }
         }
     }

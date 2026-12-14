@@ -41,6 +41,11 @@ import app.couchy.ui.components.CouchyLogo
 import app.couchy.ui.components.FormFactor
 import app.couchy.ui.components.LocalFormFactor
 import app.couchy.ui.components.couchyClickable
+import app.couchy.ui.components.rowMemory
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.focusGroup
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 enum class Destination(val label: String, val icon: ImageVector) {
     HOME("Главная", Icons.Rounded.Home),
@@ -68,7 +73,20 @@ fun Shell(current: Destination, onNavigate: (Destination) -> Unit, onOpen: () ->
             // Labels stay on TV too: icons alone left people guessing where search is.
             // The TV section needs the width for its three columns: the rail shrinks to icons there.
             Rail(current, onNavigate, onOpen, compact = current == Destination.TV)
-            Box(Modifier.fillMaxSize().then(if (current == Destination.HOME) Modifier else Modifier.statusBarsPadding())) { Themed(content) }
+            // With the remote, choosing a section in the rail moves straight into it: one press less every time.
+            val inside = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+            var opened by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+            androidx.compose.runtime.LaunchedEffect(current) {
+                if (opened && form.isTv && current in setOf(Destination.TV, Destination.YOUTUBE, Destination.LIBRARY, Destination.SETTINGS)) {
+                    kotlinx.coroutines.delay(350)
+                    runCatching { inside.requestFocus() }
+                }
+                opened = true
+            }
+            Box(
+                Modifier.fillMaxSize().then(if (current == Destination.HOME) Modifier else Modifier.statusBarsPadding())
+                    .focusRequester(inside).focusGroup(),
+            ) { Themed(content) }
         }
     } else {
         // Phones: the screen runs edge to edge and the menu floats over it.
@@ -90,6 +108,8 @@ private fun Rail(current: Destination, onNavigate: (Destination) -> Unit, onOpen
     Column(
         Modifier
             .fillMaxHeight()
+            // Left from anywhere comes back to the section you are in, not the nearest icon.
+            .rowMemory()
             .width(if (compact) 88.dp else 220.dp)
             .background(if (compact) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.surfaceContainer)
             .statusBarsPadding()

@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawOutline
@@ -87,3 +88,10 @@ fun Modifier.couchyClickable(
             onClick = { if (memoryKey != null) FocusMemory.key = memoryKey; onClick() },
         )
 }
+
+/**
+ * A row or menu that remembers which of its items had the remote's focus: coming back to it
+ * (up and down between shelves, left to the menu) lands on that item, not the nearest one.
+ */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+fun Modifier.rowMemory(): Modifier = this.focusRestorer()

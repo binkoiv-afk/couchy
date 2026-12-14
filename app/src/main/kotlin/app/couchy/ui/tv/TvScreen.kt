@@ -38,6 +38,23 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
@@ -136,22 +153,50 @@ private fun Groups(state: TvState, actions: TvActions, modifier: Modifier) {
             SideButton(Icons.Rounded.Schedule, "Телегид", actions.onGuide)
             SideButton(Icons.Rounded.GridView, "Мультиэкран", actions.onMulti)
         }
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
-            items(state.groups) { g ->
+        // How many channels each section holds, so a long list reads at a glance.
+        val counts = remember(state.all) {
+            state.all.groupingBy { it.channel.groupName }.eachCount()
+        }
+        fun countOf(g: String) = when (g) {
+            app.couchy.tv.GROUP_ALL -> state.all.size
+            app.couchy.tv.GROUP_FAVORITES -> state.favorites.size
+            else -> counts[g] ?: 0
+        }
+        // With a remote, resting on a section shows its channels; OK or Right goes into them.
+        var hovered by remember { mutableStateOf<String?>(null) }
+        LaunchedEffect(hovered) {
+            val g = hovered ?: return@LaunchedEffect
+            delay(350)
+            if (g != state.group) actions.onGroup(g)
+        }
+        LazyColumn(Modifier.weight(1f).rowMemory(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
+            items(state.groups, key = { it }) { g ->
                 val selected = g == state.group
-                Text(
-                    g,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = if (selected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
+                Row(
+                    Modifier
                         .fillMaxWidth()
                         .padding(vertical = 2.dp)
+                        .onFocusChanged { if (it.isFocused) hovered = g else if (hovered == g) hovered = null }
                         .couchyClickable(RoundedCornerShape(10.dp), focusScale = 1.03f) { actions.onGroup(g) }
                         .background(if (selected) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent, RoundedCornerShape(10.dp))
                         .padding(horizontal = 12.dp, vertical = 10.dp),
-                )
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        g,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = if (selected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        "${countOf(g)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 6.dp),
+                    )
+                }
             }
         }
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -177,26 +222,170 @@ private fun SideButton(icon: androidx.compose.ui.graphics.vector.ImageVector, te
 
 @Composable
 private fun Channels(state: TvState, actions: TvActions, modifier: Modifier) {
-    LazyColumn(modifier, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (state.channels.isEmpty() && state.loaded) {
-            item {
-                Text(
-                    if (state.refreshing) "Загружаю каналы…" else state.playlists.firstNotNullOfOrNull { it.lastError }?.let { "Не удалось загрузить: $it" } ?: "Здесь пока нет каналов.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(12.dp),
+    val tv = LocalFormFactor.current.isTv
+    var query by remember { mutableStateOf("") }
+    var searching by remember { mutableStateOf(false) }
+    val shown = remember(state.channels, query) {
+        if (query.isBlank()) state.channels
+        else state.channels.filter { it.channel.name.contains(query.trim(), ignoreCase = true) }
+    }
+    // A new section starts at its top.
+    val list = remember(state.group) { LazyListState() }
+    var focusedIndex by remember { mutableStateOf(0) }
+    // Where the remote should land: an index in [shown], or a channel number still to find.
+    var target by remember { mutableStateOf<Int?>(null) }
+    var wantNumber by remember { mutableStateOf<Int?>(null) }
+    val targetFocus = remember { FocusRequester() }
+    LaunchedEffect(target) {
+        val i = target ?: return@LaunchedEffect
+        list.scrollToItem(i)
+        delay(60)
+        runCatching { targetFocus.requestFocus() }
+        target = null
+    }
+    // Typed digits: the channel with that number, here or in «Все каналы».
+    var digits by remember { mutableStateOf("") }
+    LaunchedEffect(digits) {
+        if (digits.isEmpty()) return@LaunchedEffect
+        delay(1_300)
+        val n = digits.toIntOrNull()
+        digits = ""
+        if (n != null) {
+            val i = shown.indexOfFirst { it.number == n }
+            if (i >= 0) target = i + 1
+            else { wantNumber = n; query = ""; actions.onGroup(app.couchy.tv.GROUP_ALL) }
+        }
+    }
+    LaunchedEffect(shown, wantNumber) {
+        val n = wantNumber ?: return@LaunchedEffect
+        val i = shown.indexOfFirst { it.number == n }
+        if (i >= 0) { target = i + 1; wantNumber = null }
+    }
+    // Feedback for the star: on a remote it is otherwise invisible.
+    var toast by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(toast) { if (toast != null) { delay(1_800); toast = null } }
+    val starAware = remember(actions, tv) {
+        if (!tv) actions else TvActions(
+            onGroup = actions.onGroup, onPlay = actions.onPlay, onFocus = actions.onFocus,
+            onMore = { item ->
+                toast = if (item.channel.favorite) "«${item.channel.name}» убран из избранного" else "★ «${item.channel.name}» в избранном"
+                actions.onMore(item)
+            },
+            onArchive = actions.onArchive, onAdd = actions.onAdd, onRefresh = actions.onRefresh, onPlaylists = actions.onPlaylists,
+            onStar = actions.onStar, onGuide = actions.onGuide, onMulti = actions.onMulti,
+        )
+    }
+    Box(modifier) {
+        LazyColumn(
+            Modifier
+                .fillMaxSize()
+                .rowMemory()
+                .onPreviewKeyEvent { e ->
+                    if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    val digit = digitOf(e.key)
+                    when {
+                        digit != null && !searching -> { digits = (digits + digit).takeLast(4); true }
+                        e.key == Key.PageDown || e.key == Key.ChannelDown || e.key == Key.MediaFastForward -> {
+                            target = (focusedIndex + 10).coerceAtMost(shown.size - 1) + 1; true
+                        }
+                        e.key == Key.PageUp || e.key == Key.ChannelUp || e.key == Key.MediaRewind -> {
+                            target = (focusedIndex - 10).coerceAtLeast(0) + 1; true
+                        }
+                        else -> false
+                    }
+                },
+            state = list,
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            // Item 0: finding a channel by name, and how to star one with a remote.
+            item(key = "find") {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (searching || query.isNotEmpty()) {
+                        val field = remember { FocusRequester() }
+                        LaunchedEffect(Unit) { runCatching { field.requestFocus() } }
+                        androidx.compose.material3.OutlinedTextField(
+                            query, { query = it },
+                            placeholder = { Text("Название канала") },
+                            singleLine = true,
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+                            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { searching = false; if (shown.isNotEmpty()) target = 1 }),
+                            trailingIcon = {
+                                Icon(
+                                    Icons.Rounded.Close, "Закрыть поиск",
+                                    Modifier.size(40.dp).couchyClickable(CircleShape) { query = ""; searching = false }.padding(8.dp),
+                                )
+                            },
+                            modifier = Modifier.fillMaxWidth().focusRequester(field),
+                        )
+                    } else {
+                        SecondaryButton("Найти канал", Icons.Rounded.Search, onClick = { searching = true })
+                    }
+                    if (tv) Text(
+                        "Удерживайте OK или «Меню»: в избранное. Цифры: канал по номеру.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 6.dp),
+                    )
+                }
+            }
+            if (shown.isEmpty() && state.loaded) {
+                item {
+                    Text(
+                        when {
+                            query.isNotBlank() -> "Каналов с «${query.trim()}» здесь нет."
+                            state.refreshing -> "Загружаю каналы…"
+                            else -> state.playlists.firstNotNullOfOrNull { it.lastError }?.let { "Не удалось загрузить: $it" } ?: "Здесь пока нет каналов."
+                        },
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(12.dp),
+                    )
+                }
+            }
+            itemsIndexed(shown, key = { _, it -> it.channel.id }) { i, item ->
+                ChannelRow(
+                    item, state.nowMs, starAware,
+                    Modifier
+                        .then(if (target == i + 1) Modifier.focusRequester(targetFocus) else Modifier)
+                        .onFocusChanged { if (it.isFocused) focusedIndex = i },
                 )
             }
         }
-        items(state.channels, key = { it.channel.id }) { item -> ChannelRow(item, state.nowMs, actions) }
+        if (digits.isNotEmpty() || toast != null) {
+            Text(
+                if (digits.isNotEmpty()) "№ $digits" else toast.orEmpty(),
+                style = if (digits.isNotEmpty()) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(16.dp)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(14.dp))
+                    .padding(horizontal = 18.dp, vertical = 10.dp),
+            )
+        }
     }
 }
 
+private fun digitOf(key: Key): Int? = when (key) {
+    Key.Zero, Key.NumPad0 -> 0
+    Key.One, Key.NumPad1 -> 1
+    Key.Two, Key.NumPad2 -> 2
+    Key.Three, Key.NumPad3 -> 3
+    Key.Four, Key.NumPad4 -> 4
+    Key.Five, Key.NumPad5 -> 5
+    Key.Six, Key.NumPad6 -> 6
+    Key.Seven, Key.NumPad7 -> 7
+    Key.Eight, Key.NumPad8 -> 8
+    Key.Nine, Key.NumPad9 -> 9
+    else -> null
+}
+
 @Composable
-private fun ChannelRow(item: ChannelNow, nowMs: Long, actions: TvActions) {
+private fun ChannelRow(item: ChannelNow, nowMs: Long, actions: TvActions, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(14.dp)
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .onFocusChanged { if (it.isFocused) actions.onFocus(item.channel) }
             .couchyClickable(shape, focusScale = 1.02f, onLongClick = { actions.onMore(item) }) { actions.onPlay(item) }

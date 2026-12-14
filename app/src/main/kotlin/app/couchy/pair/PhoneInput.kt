@@ -83,7 +83,7 @@ fun PhoneInputButton(title: String, fields: List<PhoneForm.Field>, onFill: (List
 }
 
 @Composable
-private fun PhoneInputDialog(title: String, fields: List<PhoneForm.Field>, onFill: (List<String>) -> Unit, onDismiss: () -> Unit) {
+fun PhoneInputDialog(title: String, fields: List<PhoneForm.Field>, onFill: (List<String>) -> Unit, onDismiss: () -> Unit) {
     val app = LocalContext.current.applicationContext as CouchyApp
     val code = remember { PairLink.newCode() }
     val address = remember { app.cast.start(); app.cast.address() }

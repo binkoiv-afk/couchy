@@ -12,6 +12,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.Keyboard
+import androidx.compose.material.icons.rounded.LiveTv
+import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Star
@@ -41,7 +45,16 @@ import app.couchy.tv.ProgramEntity
 import app.couchy.ui.components.Chip
 import app.couchy.ui.components.SecondaryButton
 
-/** Adds a playlist: an M3U link (with an optional guide address) or an Xtream Codes login. */
+/** Free public channels (iptv-org), one press to add. */
+private val FREE_LISTS = listOf(
+    "Бесплатные каналы на русском" to "https://iptv-org.github.io/iptv/languages/rus.m3u",
+    "Бесплатные каналы Грузии" to "https://iptv-org.github.io/iptv/countries/ge.m3u",
+)
+
+/**
+ * Adds a playlist in as few presses as possible: first the quick ways (a link typed on the
+ * phone, a copied link, a file, free channels), and the full form only when asked for.
+ */
 @Composable
 fun AddPlaylistDialog(
     initialUrl: String = "",
@@ -52,6 +65,70 @@ fun AddPlaylistDialog(
     onPickFile: (() -> Unit)? = null,
     /** Sends an .m3u file from the phone by QR. */
     onPhone: (() -> Unit)? = null,
+) {
+    var form by rememberSaveable { mutableStateOf(initialUrl.isNotBlank()) }
+    var phone by remember { mutableStateOf(false) }
+    if (form) {
+        AddPlaylistForm(initialUrl, onM3u, onXtream, onDismiss, onPickFile, onPhone)
+        return
+    }
+    // A link or an Xtream panel address, with a login where it has one: added at once.
+    fun addLink(link: String, user: String = "", password: String = "") {
+        val url = link.trim()
+        val panel = Links.xtream(url)
+        when {
+            user.isNotBlank() && password.isNotBlank() -> onXtream(Links.titleFor(url).ifBlank { "Xtream" }, url, user.trim(), password)
+            panel != null -> onXtream(Links.titleFor(url).ifBlank { "Xtream" }, panel.first, panel.second, panel.third)
+            else -> onM3u(Links.titleFor(url).ifBlank { "Плейлист" }, url, null)
+        }
+        onDismiss()
+    }
+    if (phone) {
+        app.couchy.pair.PhoneInputDialog(
+            "Плейлист",
+            listOf(
+                app.couchy.core.pair.PhoneForm.Field("Ссылка на плейлист или сервер Xtream"),
+                app.couchy.core.pair.PhoneForm.Field("Логин (только для Xtream)"),
+                app.couchy.core.pair.PhoneForm.Field("Пароль (только для Xtream)", secret = true),
+            ),
+            onFill = { v ->
+                val link = v.getOrNull(0).orEmpty()
+                if (Links.looksLikeLink(link.trim())) addLink(link, v.getOrNull(1).orEmpty(), v.getOrNull(2).orEmpty()) else phone = false
+            },
+            onDismiss = { phone = false },
+        )
+        return
+    }
+    val tv = app.couchy.ui.components.LocalFormFactor.current.isTv
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    val copied = remember { runCatching { clipboard.getText()?.text?.trim() }.getOrNull()?.takeIf { Links.looksLikeLink(it) } }
+    app.couchy.ui.components.CouchySheet("Добавить плейлист", onDismiss) {
+        if (copied != null) app.couchy.ui.components.SheetRow(
+            "Вставить скопированную ссылку", onClick = { addLink(copied) },
+            icon = Icons.Rounded.ContentPaste, tag = Links.titleFor(copied).take(24).ifBlank { null }, badge = "БЫСТРО",
+        )
+        if (tv) app.couchy.ui.components.SheetRow(
+            "Ввести ссылку на телефоне", onClick = { phone = true },
+            icon = Icons.Rounded.Smartphone, badge = "БЫСТРО".takeIf { copied == null },
+        )
+        if (onPhone != null) app.couchy.ui.components.SheetRow("Файл с телефона по QR", onClick = { onDismiss(); onPhone() }, icon = Icons.Rounded.QrCode2)
+        if (onPickFile != null) app.couchy.ui.components.SheetRow("Файл на этом устройстве", onClick = { onDismiss(); onPickFile() }, icon = Icons.Rounded.FolderOpen)
+        FREE_LISTS.forEach { (name, url) ->
+            app.couchy.ui.components.SheetRow(name, onClick = { onM3u(name, url, null); onDismiss() }, icon = Icons.Rounded.LiveTv, tag = "iptv-org")
+        }
+        app.couchy.ui.components.SheetRow("Ввести вручную: ссылка или Xtream", onClick = { form = true }, icon = Icons.Rounded.Keyboard)
+    }
+}
+
+/** The full form: an M3U link (with an optional guide address) or an Xtream Codes login. */
+@Composable
+private fun AddPlaylistForm(
+    initialUrl: String,
+    onM3u: (name: String, url: String, epg: String?) -> Unit,
+    onXtream: (name: String, server: String, user: String, password: String) -> Unit,
+    onDismiss: () -> Unit,
+    onPickFile: (() -> Unit)?,
+    onPhone: (() -> Unit)?,
 ) {
     // An Xtream panel link fills the login form; it keeps working when the panel changes the list.
     val panel = remember(initialUrl) { Links.xtream(initialUrl) }

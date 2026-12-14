@@ -139,8 +139,15 @@ fun SheetRow(
 ) {
     val shape = RoundedCornerShape(16.dp)
     val accent = MaterialTheme.colorScheme.primary
+    // With a remote the sheet opens on what was chosen before, so OK repeats it at once.
+    val self = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+    if (selected && LocalFormFactor.current.isTv) androidx.compose.runtime.LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(60)
+        runCatching { self.requestFocus() }
+    }
     Row(
         modifier
+            .focusRequester(self)
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .couchyClickable(shape, focusScale = 1.02f) { if (enabled) onClick() }

@@ -205,7 +205,15 @@ fun SearchContent(
             val best = shown.firstOrNull()
             if (best != null) {
                 item(span = { GridItemSpan(maxLineSpan) }) { Label("Лучшее совпадение") }
-                item(span = { GridItemSpan(maxLineSpan) }, key = "best") { BestMatch(best, onClick = { actions.onTitle(best) }) }
+                item(span = { GridItemSpan(maxLineSpan) }, key = "best") {
+                    // With a remote, the found results take the focus once, so OK opens the best match.
+                    val focus = remember { FocusRequester() }
+                    if (form.isTv) LaunchedEffect(state.query) {
+                        kotlinx.coroutines.delay(120)
+                        runCatching { focus.requestFocus() }
+                    }
+                    BestMatch(best, Modifier.focusRequester(focus), onClick = { actions.onTitle(best) })
+                }
                 if (shown.size > 1) item(span = { GridItemSpan(maxLineSpan) }) { Label("Ещё") }
             }
             items(shown.drop(1), key = { it.key }) { t -> PosterCard(t, onClick = { actions.onTitle(t) }) }
@@ -358,10 +366,10 @@ private fun Label(text: String) {
 
 /** The first result, larger, with its poster and a button: most searches end here. */
 @Composable
-private fun BestMatch(title: Title, onClick: () -> Unit) {
+private fun BestMatch(title: Title, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .couchyClickable(shape, focusScale = 1.02f, onClick = onClick)
             .background(MaterialTheme.colorScheme.surfaceContainer, shape)

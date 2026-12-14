@@ -81,6 +81,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -238,11 +239,17 @@ private fun Sections(state: TitleUi, actions: TitleActions, modifier: Modifier, 
                 // Step one is right here on the page: where to watch. The voice-over and the quality follow.
                 // With a remote, the focus starts on the first way to watch, not somewhere off screen.
                 val start = remember { androidx.compose.ui.focus.FocusRequester() }
+                var startFocused by remember { mutableStateOf(false) }
                 if (LocalFormFactor.current.isTv) LaunchedEffect(state.title.key) {
+                    // The ways to watch may still be loading: keep trying for a few seconds.
                     kotlinx.coroutines.delay(250)
-                    runCatching { start.requestFocus() }
+                    repeat(16) {
+                        if (startFocused) return@LaunchedEffect
+                        runCatching { start.requestFocus() }
+                        kotlinx.coroutines.delay(250)
+                    }
                 }
-                Box(Modifier.focusRequester(start).focusGroup()) {
+                Box(Modifier.focusRequester(start).onFocusChanged { if (it.hasFocus) startFocused = true }.focusGroup()) {
                     WhereToWatch(state, actions, onStep = { voiceOnly = false; step = it })
                 }
                 Spacer(Modifier.height(4.dp))
@@ -296,7 +303,10 @@ private fun WatchSteps(
     fun fromVoice() { if (series) onStep(Step.EPISODE) else playRezka(0, 0) }
     when (step) {
         Step.SOURCE -> CouchySheet("Где смотреть", onClose, step = "Шаг 1 · источник") {
-            SourceRows(state, actions, onClose, onRezka = { onStep(rezkaFirst(state)) }, onTorrents = { onStep(torrentFirst(state)) })
+            SourceRows(state, actions, onClose, onRezka = {
+                // One voice only: nothing to choose, straight to the episodes or the film.
+                if (voices.size == 1 && (r.translator == null || r.translator == voices[0].id)) fromVoice() else onStep(rezkaFirst(state))
+            }, onTorrents = { onStep(torrentFirst(state)) })
         }
         Step.VOICE -> CouchySheet(
             "Озвучка", onClose,
@@ -337,9 +347,22 @@ private fun WatchSteps(
             }
             if (r.episodesLoading || season == null) Loading("Загружаю серии…")
             else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 4.dp)) {
-                r.episodes.filter { it.season == season }.forEach { e ->
-                    val key = "${e.season}:${e.episode}"
-                    EpisodeTile(e.episode, state.progress[key] ?: 0f, key in state.watched) { playRezka(e.season, e.episode) }
+                val list = r.episodes.filter { it.season == season }
+                // The remote starts on the episode to watch next: the half-watched one, else the first unseen.
+                fun k(e: app.couchy.core.sources.EpisodeRef) = "${e.season}:${e.episode}"
+                val next = list.firstOrNull { (state.progress[k(it)] ?: 0f) in 0.02f..0.92f && k(it) !in state.watched }
+                    ?: list.firstOrNull { k(it) !in state.watched }
+                val nextFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+                if (next != null && LocalFormFactor.current.isTv) LaunchedEffect(season, next.episode) {
+                    kotlinx.coroutines.delay(80)
+                    runCatching { nextFocus.requestFocus() }
+                }
+                list.forEach { e ->
+                    val key = k(e)
+                    EpisodeTile(
+                        e.episode, state.progress[key] ?: 0f, key in state.watched,
+                        modifier = if (e === next) Modifier.focusRequester(nextFocus) else Modifier,
+                    ) { playRezka(e.season, e.episode) }
                 }
             }
         }
@@ -753,10 +776,10 @@ private fun Ready(state: TitleUi, r: RezkaUi, actions: TitleActions, onVoice: ()
 }
 
 @Composable
-private fun EpisodeTile(number: Int, progress: Float, watched: Boolean, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
+private fun EpisodeTile(number: Int, progress: Float, watched: Boolean, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
     val shape = RoundedCornerShape(10.dp)
     Box(
-        Modifier
+        modifier
             .width(64.dp)
             .height(46.dp)
             .couchyClickable(shape, onLongClick = onLongClick, onClick = onClick)

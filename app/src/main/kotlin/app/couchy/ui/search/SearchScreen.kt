@@ -1,5 +1,6 @@
 package app.couchy.ui.search
 
+import androidx.compose.ui.focus.onFocusChanged
 import app.couchy.ui.components.rowMemory
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -221,13 +222,17 @@ private fun Header(state: SearchState, actions: SearchActions, focusKey: Int) {
         if (focusKey > 0) runCatching { focus.requestFocus(); keyboard?.show() }
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val tv = LocalFormFactor.current.isTv
+        // The field keeps its own selection, so with the remote typing a new name replaces the old one at once.
+        var value by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(state.query, androidx.compose.ui.text.TextRange(state.query.length))) }
+        if (value.text != state.query) value = androidx.compose.ui.text.input.TextFieldValue(state.query, androidx.compose.ui.text.TextRange(state.query.length))
         // One clean line: the field holds its own buttons, the hint never wraps.
         OutlinedTextField(
-            state.query,
-            actions.onQuery,
+            value,
+            { v -> value = v; if (v.text != state.query) actions.onQuery(v.text) },
             placeholder = { Text("Фильмы и сериалы", maxLines = 1, overflow = TextOverflow.Ellipsis) },
             leadingIcon = { Icon(Icons.Rounded.Search, null) },
-            trailingIcon = {
+            trailingIcon = if (tv) null else ({
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 4.dp)) {
                     if (state.query.isNotEmpty()) {
                         app.couchy.ui.components.FocusIconButton(onClick = { actions.onQuery(""); runCatching { focus.requestFocus() } }) { Icon(Icons.Rounded.Close, "Стереть") }
@@ -236,7 +241,7 @@ private fun Header(state: SearchState, actions: SearchActions, focusKey: Int) {
                         app.couchy.ui.components.FocusIconButton(onClick = actions.onOpenLink) { Icon(Icons.Rounded.AddLink, "Открыть ссылку") }
                     }
                 }
-            },
+            }),
             singleLine = true,
             shape = RoundedCornerShape(999.dp),
             colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
@@ -247,8 +252,19 @@ private fun Header(state: SearchState, actions: SearchActions, focusKey: Int) {
             ),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); actions.onSubmit(state.query) }),
-            modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            modifier = Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { f ->
+                // With the remote: arriving on the field selects what is there, so new letters replace it.
+                if (tv && f.isFocused && value.text.isNotEmpty()) value = value.copy(selection = androidx.compose.ui.text.TextRange(0, value.text.length))
+            },
         )
+        // On a TV the field's small icons are hard to reach with the arrows: big buttons under it instead.
+        if (tv) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (state.query.isNotEmpty()) {
+                app.couchy.ui.components.SecondaryButton("Стереть", Icons.Rounded.Close, onClick = { actions.onQuery(""); runCatching { focus.requestFocus() }; keyboard?.show() })
+            }
+            actions.onVoice?.let { app.couchy.ui.components.SecondaryButton("Голосом", Icons.Rounded.Mic, onClick = it) }
+            app.couchy.ui.components.SecondaryButton("Ссылка", Icons.Rounded.AddLink, onClick = actions.onOpenLink)
+        }
         androidx.compose.foundation.lazy.LazyRow(modifier = Modifier.rowMemory(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(SearchMode.entries.size) { i -> val m = SearchMode.entries[i]; Chip(m.label, m == state.mode, onClick = { actions.onMode(m) }) }
         }

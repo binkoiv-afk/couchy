@@ -182,7 +182,13 @@ class NativeClient(private val web: Web, private val kinopub: KinoPubAccount, pr
             val token = kinopub.token() ?: throw java.io.IOException("Войдите в Kino.pub в настройках: «Источники и инфо».")
             KinoPub.parseItem(web.get(KinoPub.itemUrl(id, token)))
         }
-        Filmix.ID -> filmix.call { api -> Filmix.parseItem(web.get(Filmix.itemUrl(api, id, filmix.devId, filmix.token)), NativeVoice.voice(id)) }
+        Filmix.ID -> filmix.call { api -> Filmix.parseItem(web.get(Filmix.itemUrl(api, id, filmix.devId, filmix.token)), NativeVoice.voice(id)) }.also { r ->
+            // Filmix now hides the files from devices that are not signed in: say so instead of a silent failure.
+            if (r.episodes.isEmpty()) throw java.io.IOException(
+                if (filmix.token.isEmpty()) "Filmix без входа не отдаёт видео. Войдите в Filmix: «Настройки → Источники и инфо» → Filmix, код вводится на filmix.my/consoles."
+                else "Filmix не отдал видео для этого фильма. Возможно, закончилась подписка Filmix или фильм убрали.",
+            )
+        }
         Seasonvar.ID -> releases.getOrPut("$source:$id") { seasonvar(id) }
         Rutube.ID -> releases.getOrPut("$source:$id") { rutubeRelease(id) }
         else -> throw IllegalArgumentException(source)

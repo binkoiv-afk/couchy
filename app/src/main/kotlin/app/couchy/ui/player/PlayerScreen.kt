@@ -204,6 +204,10 @@ fun PlayerScreen(
     // Sound moved against the picture, as set for this device.
     val audioShift = remember(playback.uri, playback.subtitles) { AudioShift().also { it.shiftMs = PlayerTuning.audioShift(context) } }
     val player = remember(playback.uri, playback.subtitles) { buildPlayer(context, playback, audioShift) }
+    androidx.compose.runtime.DisposableEffect(player) {
+        app.couchy.CrashLog.playing("${playback.title} · ${playback.uri.substringBefore('?').take(120)}")
+        onDispose { app.couchy.CrashLog.playing(null) }
+    }
     MatchFrameRate(player, app.couchy.ui.components.LocalFormFactor.current.isTv && playback.live == null && PlayerTuning.frameRate(context))
 
     // The system knows what plays: "Окей Гугл, пауза", the Now Playing card, TV and Bluetooth media keys.
@@ -1652,6 +1656,17 @@ private fun buildPlayer(context: Context, playback: Playback, shift: AudioShift)
     }.setEnableDecoderFallback(true).setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
     val player = ExoPlayer.Builder(context, renderers)
         .setMediaSourceFactory(sources)
+        .apply {
+            // Weak devices: a smaller buffer. By default the player may hold over 100 MB of video in memory,
+            // more than a projector's app memory, and the system closes Couchy mid-film.
+            if (app.couchy.Lite.on) setLoadControl(
+                androidx.media3.exoplayer.DefaultLoadControl.Builder()
+                    .setBufferDurationsMs(15_000, 30_000, 2_000, 4_000)
+                    .setTargetBufferBytes(24 * 1024 * 1024)
+                    .setPrioritizeTimeOverSizeThresholds(false)
+                    .build(),
+            )
+        }
         .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
         .setHandleAudioBecomingNoisy(true)
         .build()
@@ -1661,7 +1676,9 @@ private fun buildPlayer(context: Context, playback: Playback, shift: AudioShift)
     val params = player.trackSelectionParameters.buildUpon()
         .setPreferredAudioLanguage(playback.audioLanguage ?: Locale.getDefault().language)
     // Streams with several qualities start no higher than the one wanted (1080p unless changed).
-    app.couchy.QualityChoice.maxHeight?.let { params.setMaxVideoSize(Int.MAX_VALUE, it) }
+    // In light mode streams start at 720p at most: half the memory per frame of 1080p.
+    val cap = app.couchy.QualityChoice.maxHeight.let { h -> if (app.couchy.Lite.on) minOf(h ?: 720, 720) else h }
+    cap?.let { params.setMaxVideoSize(Int.MAX_VALUE, it) }
     when (playback.subtitleLanguage) {
         null -> Unit
         "" -> params.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)

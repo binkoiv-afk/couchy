@@ -19,11 +19,33 @@ object CrashLog {
         file = File(context.filesDir, "crashes.txt")
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, e ->
+            runCatching { prefs?.edit()?.remove("playing")?.commit() }
             runCatching { write("ВЫЛЕТ в потоке ${thread.name}\n" + e.stackTraceToString().lines().take(40).joinToString("\n")) }
             previous?.uncaughtException(thread, e)
         }
         watchFreezes()
+        // Android before 11 gives no reason when it closes the app; a mark left by the player tells it happened.
+        val marks = context.getSharedPreferences("crashlog", Context.MODE_PRIVATE)
+        marks.getString("playing", null)?.let { what ->
+            runCatching { write("ЗАКРЫЛСЯ во время просмотра без ошибки в коде (обычно системе не хватило памяти или упал декодер видео)\n$what") }
+            marks.edit().remove("playing").commit()
+        }
+        prefs = marks
     }
+
+    private var prefs: android.content.SharedPreferences? = null
+
+    /** Called when a video starts and stops; a mark still set at the next start means the app was closed while playing. */
+    fun playing(what: String?) {
+        val p = prefs ?: return
+        if (what == null) p.edit().remove("playing").apply()
+        else p.edit().putString("playing", what.take(300) + "\nпамять: " + memoryLine()).apply()
+    }
+
+    private fun memoryLine(): String = runCatching {
+        val rt = Runtime.getRuntime()
+        "занято ${(rt.totalMemory() - rt.freeMemory()) / 1_048_576} из ${rt.maxMemory() / 1_048_576} МБ"
+    }.getOrDefault("?")
 
     private fun write(entry: String) = synchronized(this) {
         val stamp = java.text.SimpleDateFormat("dd.MM HH:mm:ss", java.util.Locale.ROOT).format(java.util.Date())
